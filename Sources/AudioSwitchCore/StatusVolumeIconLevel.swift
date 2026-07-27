@@ -32,7 +32,25 @@ package enum StatusVolumeIconLevel: Int, Equatable {
         }
     }
 
-    package var waveCount: Int {
-        max(0, rawValue - StatusVolumeIconLevel.oneWave.rawValue + 1)
+    package var solidArcCount: Int {
+        switch self {
+        case .unavailable, .muted:
+            0
+        case .oneWave, .twoWaves:
+            1
+        case .threeWaves, .fourWaves:
+            2
+        case .fiveWaves:
+            3
+        }
+    }
+
+    package var ghostArcCount: Int {
+        switch self {
+        case .twoWaves, .fourWaves:
+            1
+        default:
+            0
+        }
     }
 }

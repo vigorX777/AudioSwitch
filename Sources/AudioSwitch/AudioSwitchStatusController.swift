@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 final class AudioSwitchStatusController: NSObject, NSPopoverDelegate {
     private let audioDeviceService = AudioDeviceService()
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let statusItem = NSStatusBar.system.statusItem(withLength: 26)
     private let statusButton = StatusItemInteractionButton()
     private let menuPopover = NSPopover()
     private let volumeFeedbackPanel = NSPanel(
@@ -29,7 +29,7 @@ final class AudioSwitchStatusController: NSObject, NSPopoverDelegate {
     }
 
     private func configureStatusItem() {
-        statusButton.frame = NSRect(origin: .zero, size: NSSize(width: NSStatusItem.squareLength, height: NSStatusItem.squareLength))
+        statusButton.frame = NSRect(origin: .zero, size: NSSize(width: statusItem.length, height: NSStatusItem.squareLength))
         statusButton.imagePosition = .imageOnly
         statusButton.isBordered = false
         statusButton.toolTip = "AudioSwitch"
@@ -68,9 +68,6 @@ final class AudioSwitchStatusController: NSObject, NSPopoverDelegate {
     private func configureMenuPopover() {
         menuPopover.behavior = .transient
         menuPopover.delegate = self
-        menuPopover.contentViewController = NSHostingController(
-            rootView: AudioSwitchMenuView(audioDeviceService: audioDeviceService)
-        )
     }
 
     private func configureVolumeFeedbackPanel() {
@@ -89,8 +86,56 @@ final class AudioSwitchStatusController: NSObject, NSPopoverDelegate {
             return
         }
         audioDeviceService.refresh()
+        let layout = menuLayout()
+        menuPopover.contentViewController = NSHostingController(
+            rootView: AudioSwitchMenuView(
+                audioDeviceService: audioDeviceService,
+                menuWidth: layout.width,
+                maximumDeviceListHeight: layout.maximumDeviceListHeight
+            )
+        )
         menuPopover.show(relativeTo: statusButton.bounds, of: statusButton, preferredEdge: .minY)
+        DispatchQueue.main.async { [weak self] in
+            self?.constrainMenuPopoverToVisibleFrame()
+        }
         beginMenuDismissObservation()
+    }
+
+    private func menuLayout() -> MenuLayout {
+        let visibleFrame = statusScreen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
+        return MenuLayout(
+            width: min(360, max(280, visibleFrame.width - 16)),
+            maximumDeviceListHeight: min(460, max(180, visibleFrame.height - 230))
+        )
+    }
+
+    private var statusScreen: NSScreen? {
+        let statusButtonFrame = statusButton.window?.convertToScreen(
+            statusButton.convert(statusButton.bounds, to: nil)
+        )
+        return statusButtonFrame.flatMap { buttonFrame in
+            NSScreen.screens.first { $0.frame.intersects(buttonFrame) }
+        } ?? NSScreen.main
+    }
+
+    private func constrainMenuPopoverToVisibleFrame() {
+        guard let visibleFrame = statusScreen?.visibleFrame,
+              let window = menuPopover.contentViewController?.view.window
+        else {
+            return
+        }
+        var frame = window.frame
+        let horizontalMargin: CGFloat = 8
+        let verticalMargin: CGFloat = 8
+        frame.origin.x = min(
+            max(frame.origin.x, visibleFrame.minX + horizontalMargin),
+            visibleFrame.maxX - frame.width - horizontalMargin
+        )
+        frame.origin.y = min(
+            max(frame.origin.y, visibleFrame.minY + verticalMargin),
+            visibleFrame.maxY - frame.height - verticalMargin
+        )
+        window.setFrameOrigin(frame.origin)
     }
 
     private func adjustVolume(by delta: Float) {
@@ -131,9 +176,7 @@ final class AudioSwitchStatusController: NSObject, NSPopoverDelegate {
         let statusButtonFrame = statusButton.window?.convertToScreen(
             statusButton.convert(statusButton.bounds, to: nil)
         )
-        let screen = statusButtonFrame.flatMap { buttonFrame in
-            NSScreen.screens.first { $0.frame.intersects(buttonFrame) }
-        } ?? NSScreen.main
+        let screen = statusScreen
         guard let screen else { return }
 
         let visibleFrame = screen.visibleFrame
@@ -250,41 +293,53 @@ private enum StatusVolumeIconRenderer {
         for level: StatusVolumeIconLevel,
         isHighlighted: Bool
     ) -> NSImage {
-        let size = NSSize(width: 22, height: 18)
+        let size = NSSize(width: 24, height: 18)
         let image = NSImage(size: size, flipped: false) { _ in
             let color = isHighlighted ? NSColor.white : NSColor.black
             color.setFill()
             color.setStroke()
+            let visibleArcCount = level.solidArcCount + level.ghostArcCount
+            let horizontalOffset: CGFloat
+            if visibleArcCount > 0 {
+                let contentWidth = 7 + waveSpecs[visibleArcCount - 1].radius
+                horizontalOffset = (size.width - contentWidth) / 2 - 4
+            } else {
+                horizontalOffset = 0
+            }
 
             let speaker = NSBezierPath()
-            speaker.move(to: NSPoint(x: 2, y: 6))
-            speaker.line(to: NSPoint(x: 5, y: 6))
-            speaker.line(to: NSPoint(x: 9, y: 2))
-            speaker.line(to: NSPoint(x: 9, y: 16))
-            speaker.line(to: NSPoint(x: 5, y: 12))
-            speaker.line(to: NSPoint(x: 2, y: 12))
+            speaker.move(to: NSPoint(x: 4 + horizontalOffset, y: 6))
+            speaker.line(to: NSPoint(x: 7 + horizontalOffset, y: 6))
+            speaker.line(to: NSPoint(x: 11 + horizontalOffset, y: 2))
+            speaker.line(to: NSPoint(x: 11 + horizontalOffset, y: 16))
+            speaker.line(to: NSPoint(x: 7 + horizontalOffset, y: 12))
+            speaker.line(to: NSPoint(x: 4 + horizontalOffset, y: 12))
             speaker.close()
             speaker.fill()
 
             if level == .muted {
                 let slash = NSBezierPath()
-                slash.move(to: NSPoint(x: 11, y: 4))
-                slash.line(to: NSPoint(x: 19, y: 14))
-                slash.lineWidth = isHighlighted ? 1.8 : 1.4
+                slash.move(to: NSPoint(x: 13, y: 5))
+                slash.line(to: NSPoint(x: 18.5, y: 13.5))
+                slash.lineWidth = isHighlighted ? 1.85 : 1.45
+                slash.lineCapStyle = .round
                 slash.stroke()
                 return true
             }
 
-            for waveSpec in waveSpecs(for: level) {
+            for (index, waveSpec) in waveSpecs.prefix(visibleArcCount).enumerated() {
                 let wave = NSBezierPath()
                 wave.appendArc(
-                    withCenter: NSPoint(x: 8, y: 9),
+                    withCenter: NSPoint(x: 11 + horizontalOffset, y: 9),
                     radius: waveSpec.radius,
                     startAngle: waveSpec.startAngle,
                     endAngle: waveSpec.endAngle,
                     clockwise: false
                 )
-                wave.lineWidth = isHighlighted ? 1.5 : 1.1
+                wave.lineWidth = isHighlighted ? 1.6 : 1.3
+                wave.lineCapStyle = .round
+                wave.lineJoinStyle = .round
+                (index < level.solidArcCount ? color : color.withAlphaComponent(0.42)).setStroke()
                 wave.stroke()
             }
             return true
@@ -293,38 +348,22 @@ private enum StatusVolumeIconRenderer {
         return image
     }
 
-    private static func waveSpecs(for level: StatusVolumeIconLevel) -> [WaveSpec] {
-        switch level {
-        case .unavailable, .muted:
-            []
-        case .oneWave:
-            [WaveSpec(radius: 3.8, startAngle: -37, endAngle: 37)]
-        case .twoWaves:
-            [WaveSpec(radius: 5.4, startAngle: -50, endAngle: 50)]
-        case .threeWaves:
-            [
-                WaveSpec(radius: 2.8, startAngle: -34, endAngle: 34),
-                WaveSpec(radius: 6.4, startAngle: -47, endAngle: 47),
-            ]
-        case .fourWaves:
-            [
-                WaveSpec(radius: 2.8, startAngle: -34, endAngle: 34),
-                WaveSpec(radius: 8.6, startAngle: -55, endAngle: 55),
-            ]
-        case .fiveWaves:
-            [
-                WaveSpec(radius: 2.8, startAngle: -34, endAngle: 34),
-                WaveSpec(radius: 6.0, startAngle: -47, endAngle: 47),
-                WaveSpec(radius: 9.2, startAngle: -55, endAngle: 55),
-            ]
-        }
-    }
+    private static let waveSpecs = [
+        WaveSpec(radius: 2.5, startAngle: -42, endAngle: 42),
+        WaveSpec(radius: 5.9, startAngle: -42, endAngle: 42),
+        WaveSpec(radius: 9.3, startAngle: -42, endAngle: 42),
+    ]
 
     private struct WaveSpec {
         let radius: CGFloat
         let startAngle: CGFloat
         let endAngle: CGFloat
     }
+}
+
+private struct MenuLayout {
+    let width: CGFloat
+    let maximumDeviceListHeight: CGFloat
 }
 
 private struct VolumeFeedbackView: View {

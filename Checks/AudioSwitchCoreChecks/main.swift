@@ -146,6 +146,14 @@ struct AudioSwitchCoreChecks {
             runner.expect(StatusVolumeIconLevel(volume: 0.41, isMuted: false) == .threeWaves)
             runner.expect(StatusVolumeIconLevel(volume: 0.61, isMuted: false) == .fourWaves)
             runner.expect(StatusVolumeIconLevel(volume: 0.81, isMuted: false) == .fiveWaves)
+            runner.expect(StatusVolumeIconLevel(volume: 0.2, isMuted: false).solidArcCount == 1)
+            runner.expect(StatusVolumeIconLevel(volume: 0.21, isMuted: false).solidArcCount == 1)
+            runner.expect(StatusVolumeIconLevel(volume: 0.41, isMuted: false).solidArcCount == 2)
+            runner.expect(StatusVolumeIconLevel(volume: 0.61, isMuted: false).solidArcCount == 2)
+            runner.expect(StatusVolumeIconLevel(volume: 1, isMuted: false).solidArcCount == 3)
+            runner.expect(StatusVolumeIconLevel(volume: 0.21, isMuted: false).ghostArcCount == 1)
+            runner.expect(StatusVolumeIconLevel(volume: 0.61, isMuted: false).ghostArcCount == 1)
+            runner.expect(StatusVolumeIconLevel(volume: 0.41, isMuted: false).ghostArcCount == 0)
         }
 
         runner.run("Core Audio 设备枚举与监听") {

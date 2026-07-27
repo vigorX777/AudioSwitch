@@ -5,9 +5,21 @@ import SwiftUI
 
 struct AudioSwitchMenuView: View {
     @ObservedObject var audioDeviceService: AudioDeviceService
+    let menuWidth: CGFloat
+    let maximumDeviceListHeight: CGFloat
     @StateObject private var launchAtLogin = LaunchAtLoginController()
     @State private var didRefreshDevices = false
     @Environment(\.colorScheme) private var colorScheme
+
+    init(
+        audioDeviceService: AudioDeviceService,
+        menuWidth: CGFloat = 360,
+        maximumDeviceListHeight: CGFloat = 460
+    ) {
+        _audioDeviceService = ObservedObject(wrappedValue: audioDeviceService)
+        self.menuWidth = menuWidth
+        self.maximumDeviceListHeight = maximumDeviceListHeight
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -35,7 +47,7 @@ struct AudioSwitchMenuView: View {
             Divider()
             footer
         }
-        .frame(width: 360)
+        .frame(width: menuWidth)
         .background(glassBacking)
         .foregroundStyle(primaryForeground)
         .onAppear {
@@ -59,7 +71,7 @@ struct AudioSwitchMenuView: View {
     private var deviceListHeight: CGFloat {
         let visibleRows = audioDeviceService.inputDevices.count + audioDeviceService.outputDevices.count
         let estimatedHeight = CGFloat(visibleRows * 52 + 100)
-        return min(460, max(260, estimatedHeight))
+        return min(maximumDeviceListHeight, max(220, estimatedHeight))
     }
 
     private var header: some View {
