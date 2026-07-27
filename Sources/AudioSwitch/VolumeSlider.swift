@@ -1,10 +1,11 @@
 import AppKit
+import AudioSwitchCore
 import SwiftUI
 
 struct VolumeSlider: NSViewRepresentable {
     @Binding var value: Double
     let isEnabled: Bool
-    let onScroll: (NSEvent) -> Void
+    let onScroll: (Int) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -41,9 +42,20 @@ struct VolumeSlider: NSViewRepresentable {
 }
 
 final class ScrollWheelSlider: NSSlider {
-    var onScroll: ((NSEvent) -> Void)?
+    var onScroll: ((Int) -> Void)?
+    private var scrollStepAccumulator = VolumeScrollStepAccumulator()
 
     override func scrollWheel(with event: NSEvent) {
-        onScroll?(event)
+        let delta = event.hasPreciseScrollingDeltas
+            ? -Double(event.scrollingDeltaY)
+            : Double(event.scrollingDeltaY)
+        let steps = scrollStepAccumulator.consume(
+            delta: delta,
+            isPrecise: event.hasPreciseScrollingDeltas,
+            isMomentum: event.momentumPhase != [],
+            gestureEnded: event.phase.contains(.ended) || event.phase.contains(.cancelled)
+        )
+        guard steps != 0 else { return }
+        onScroll?(steps)
     }
 }

@@ -160,10 +160,9 @@ struct AudioSwitchMenuView: View {
             }
 
             HStack(spacing: 10) {
-                VolumeSlider(value: volume, isEnabled: state.supportsVolume) { event in
-                    guard event.scrollingDeltaY != 0 else { return }
+                VolumeSlider(value: volume, isEnabled: state.supportsVolume) { steps in
                     audioDeviceService.adjustOutputVolume(
-                        by: event.scrollingDeltaY > 0 ? 0.02 : -0.02
+                        by: Float(steps) * 0.02
                     )
                 }
 

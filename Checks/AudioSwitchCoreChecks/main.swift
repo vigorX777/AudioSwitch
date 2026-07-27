@@ -126,6 +126,28 @@ struct AudioSwitchCoreChecks {
             runner.expect(service.errorMessage == AudioDeviceError.unsupportedOutputVolume.localizedDescription)
         }
 
+        runner.run("音量滚轮步长") {
+            var accumulator = VolumeScrollStepAccumulator(preciseThreshold: 10)
+            runner.expect(accumulator.consume(delta: 1, isPrecise: false, isMomentum: false, gestureEnded: false) == 1)
+            runner.expect(accumulator.consume(delta: -1, isPrecise: false, isMomentum: false, gestureEnded: false) == -1)
+            runner.expect(accumulator.consume(delta: 4, isPrecise: true, isMomentum: false, gestureEnded: false) == 0)
+            runner.expect(accumulator.consume(delta: 6, isPrecise: true, isMomentum: false, gestureEnded: false) == 1)
+            runner.expect(accumulator.consume(delta: 9, isPrecise: true, isMomentum: false, gestureEnded: true) == 0)
+            runner.expect(accumulator.consume(delta: 1, isPrecise: true, isMomentum: false, gestureEnded: false) == 0)
+            runner.expect(accumulator.consume(delta: 20, isPrecise: true, isMomentum: true, gestureEnded: false) == 0)
+        }
+
+        runner.run("状态栏音量图标档位") {
+            runner.expect(StatusVolumeIconLevel(volume: nil, isMuted: nil) == .unavailable)
+            runner.expect(StatusVolumeIconLevel(volume: 0, isMuted: false) == .muted)
+            runner.expect(StatusVolumeIconLevel(volume: 1, isMuted: true) == .muted)
+            runner.expect(StatusVolumeIconLevel(volume: 0.2, isMuted: false) == .oneWave)
+            runner.expect(StatusVolumeIconLevel(volume: 0.21, isMuted: false) == .twoWaves)
+            runner.expect(StatusVolumeIconLevel(volume: 0.41, isMuted: false) == .threeWaves)
+            runner.expect(StatusVolumeIconLevel(volume: 0.61, isMuted: false) == .fourWaves)
+            runner.expect(StatusVolumeIconLevel(volume: 0.81, isMuted: false) == .fiveWaves)
+        }
+
         runner.run("Core Audio 设备枚举与监听") {
             let hardware = CoreAudioHardwareAccess()
             let devices = try hardware.allDevices()
