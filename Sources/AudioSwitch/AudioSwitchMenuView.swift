@@ -163,7 +163,7 @@ struct AudioSwitchMenuView: View {
                 VolumeSlider(value: volume, isEnabled: state.supportsVolume) { event in
                     guard event.scrollingDeltaY != 0 else { return }
                     audioDeviceService.adjustOutputVolume(
-                        by: event.scrollingDeltaY > 0 ? 0.05 : -0.05
+                        by: event.scrollingDeltaY > 0 ? 0.02 : -0.02
                     )
                 }
 
