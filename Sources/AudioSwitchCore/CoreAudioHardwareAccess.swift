@@ -266,8 +266,8 @@ package final class CoreAudioHardwareAccess: AudioHardwareAccess, @unchecked Sen
             return [masterAddress]
         }
 
-        return (1 ... outputChannelCount(deviceID: deviceID)).compactMap { channel in
-            let address = volumeAddress(element: AudioObjectPropertyElement(channel))
+        return outputChannelElements(channelCount: outputChannelCount(deviceID: deviceID)).compactMap { element in
+            let address = volumeAddress(element: element)
             return hasProperty(deviceID: deviceID, address: address) ? address : nil
         }
     }
@@ -278,8 +278,8 @@ package final class CoreAudioHardwareAccess: AudioHardwareAccess, @unchecked Sen
             return [masterAddress]
         }
 
-        return (1 ... outputChannelCount(deviceID: deviceID)).compactMap { channel in
-            let address = volumeAddress(element: AudioObjectPropertyElement(channel))
+        return outputChannelElements(channelCount: outputChannelCount(deviceID: deviceID)).compactMap { element in
+            let address = volumeAddress(element: element)
             return hasProperty(deviceID: deviceID, address: address) && isSettable(deviceID: deviceID, address: address)
                 ? address
                 : nil
@@ -544,6 +544,13 @@ package final class CoreAudioHardwareAccess: AudioHardwareAccess, @unchecked Sen
             throw AudioDeviceError.coreAudio(operation: operation, status: status)
         }
     }
+}
+
+package func outputChannelElements(channelCount: Int) -> [AudioObjectPropertyElement] {
+    guard channelCount > 0 else {
+        return []
+    }
+    return (1 ... channelCount).map(AudioObjectPropertyElement.init)
 }
 
 private struct PropertyListener {

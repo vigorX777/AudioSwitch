@@ -24,6 +24,12 @@ struct AudioSwitchCoreChecks {
             runner.expect(!device.canSwitchOutputWithSystemSounds)
         }
 
+        runner.run("零声道音量属性安全处理") {
+            runner.expect(outputChannelElements(channelCount: 0).isEmpty)
+            runner.expect(outputChannelElements(channelCount: -1).isEmpty)
+            runner.expect(outputChannelElements(channelCount: 2) == [1, 2])
+        }
+
         runner.run("当前设备排序优先") {
             let builtInB = makeDevice(id: 2, uid: "built-in-b", name: "B", transport: .builtIn)
             let builtInA = makeDevice(id: 1, uid: "built-in-a", name: "A", transport: .builtIn)
