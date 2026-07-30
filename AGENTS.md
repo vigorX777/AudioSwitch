@@ -23,3 +23,5 @@ Add deterministic coverage to `AudioSwitchCoreChecks` for each behavior change. 
 ## Commit & Pull Request Guidelines
 
 Recent history uses concise imperative subjects (for example, `Add illustrated feature overview to README`), without conventional-commit prefixes. Keep commits focused. Pull requests should explain the user-visible effect, list commands run, link the related issue when present, and include a screenshot or short recording for menu/UI changes. Call out any changes to signing, bundle identifiers, version numbers, or notarization requirements.
+
+After each accepted code change, increment the patch version and build number, package and verify the local DMG, replace and relaunch `/Applications/AudioSwitch.app`, confirm the installed version, and create a focused Git commit. Skip any step only when the user explicitly requests it; do not push unless requested.
