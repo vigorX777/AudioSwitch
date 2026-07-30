@@ -276,7 +276,7 @@ private final class StatusItemInteractionButton: NSButton {
     override func scrollWheel(with event: NSEvent) {
         let delta = event.hasPreciseScrollingDeltas
             ? -Double(event.scrollingDeltaY)
-            : Double(event.scrollingDeltaY)
+            : -Double(event.scrollingDeltaY)
         let steps = scrollStepAccumulator.consume(
             delta: delta,
             isPrecise: event.hasPreciseScrollingDeltas,
